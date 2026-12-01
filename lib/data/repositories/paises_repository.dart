@@ -1,65 +1,71 @@
 // Define el repositorio de acceso a los datos
 // Esta capa es la que se usa desde la aplicación para abstraer
 // el acceso a los datos.
-// Hemos cambiado el repositorio.
-// Ahora en vez de obtenerlo de la clase PaisesApi lo obtenemos de PaisesEjemplo
+ 
 
-import 'package:paisesgui/data/services/paises_ejemplo.dart';
+import 'package:paisesgui/data/services/paises_api.dart';
 import 'package:paisesgui/domain/entities/continente.dart';
 import 'package:paisesgui/domain/entities/pais.dart';
 
 class PaisesRepository {
-  // Con late indicamos que este valor
+  late final String urlBase;
+
+  // Con late indicamos que este valor 
   // se inicializar posteriormente (en el constructor)
-  late PaisesEjemplo api;
+  late PaisesApi api;
 
-  PaisesRepository() {
-    api = PaisesEjemplo();
+  PaisesRepository(this.urlBase) {
+    api = PaisesApi(urlBase);
   }
 
-  List<Continente> getContinentes() {
-    // Devuelve una lista de provincias, obtenidas a partir de la propiedad
-    // provincies de RepositoryData.
+  Future<List<Continente>> getContinentes() async {
+    // Opción 1: Recorrido clásico de listas y creación de elementos
+    /*
+    // Definimos una lista de continentes en formato JSON (como los devuelve la API)
+    List<dynamic> continentesJSON;
+    continentesJSON = await api.getContinentes();
 
-    List<Continente> continentes = [];
-    for (var conti in api.continentes) {
-      continentes.add(
-        Continente(nombre: conti["nombre"], imagen: conti["imagen"]),
-      );
+    // Definimos una lista de objetos de tipo Continente (como necesita la app)
+    List<Continente> lista_continentes = [];
+    // Recorremos la lista JSON y generamos Continente para cada elemento de esta
+    // en la lista de continentes (hacemos uso del método fromJSON para ello)
+    for (Map<String, dynamic> continenteJSON in continentesJSON) {
+      lista_continentes.add(Continente.fromJSON(continenteJSON));
     }
 
-    return continentes;
-  }
+    return llista_continente;
+*/
 
-  // Implementar el método getPaises a partir del continente
-  List<Pais> getPaises(String nombreContinente) {
-    List<Pais> paises = [];
-
-    // Recorremos la lista de provincies en RepositoryData para encontrar la que se busca
-    for (var conti in api.continentes) {
-      if (conti["nombre"] == nombreContinente) {
-        // Cuando encontramos el continente, reocrremos los paises
-        // y añadimos a la lista paises con los datos de cada pais
-
-        for (var paisJSON in conti["paises"]) {
-          paises.add(Pais.fromJSON(paisJSON));
-        }
-      }
-    }
-
-    return paises;
+    // Opción 2. Hacer uso del mapeado de estructuras
+    // La función .map nos devuelve un Iterable, por lo que
+    // lo hemos de convertir a lista con toList().
+    return (await api.getContinentes()).map((continente) {
+      return Continente.fromJSON(continente);
+      
+    }).toList();
   }
 
   // TO-DO:
-  // Implementar el método infoPais
-  Pais? infoPais(String nombrePais) {
+  // Implementar el método getPaises
+  // Método getPaises(String continente). Obtiene los paises de un continente determinado
+  // List<Pais> getPaises(String continente) 
+  Future<List<Pais>> getPaises(String continente) async {
+    return (await api.getPaises(continente)).map((pais) {
+      return Pais.fromJSON(pais);
+      
+    }).toList();
+  }
+  
+  Future<Pais?> infoPais(String nombrePais) async {
+    var paisJSON = await api.infoPais(nombrePais);
 
-    for (var conti in api.continentes) {
-      for (var paisJSON in conti["paises"]) {
-        if(nombrePais == paisJSON["nombre"]) return Pais.fromJSON(paisJSON);
-      }
+    if(paisJSON != null)
+    {
+      Pais pais = Pais.fromJSON(paisJSON);
+      return pais;
+    } else {
+      return null;
     }
     
-    return null;
   }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:paisesgui/data/repositories/paises_repository.dart';
-import 'package:paisesgui/domain/entities/continente.dart';
-import 'package:paisesgui/ui/screens/paises_screen.dart';
+
 // Importamos la pantalla a la que navegaremos (ajusta el nombre del fichero si es otro)
 import 'package:paisesgui/ui/screens/continentes_screen.dart';
 
