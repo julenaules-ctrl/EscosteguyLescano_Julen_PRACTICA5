@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:paisesgui/config/config.dart';
 import 'package:paisesgui/data/repositories/paises_repository.dart';
 
 // Importamos la pantalla a la que navegaremos (ajusta el nombre del fichero si es otro)
@@ -14,7 +15,7 @@ class loginScreen extends StatefulWidget {
 
 class _loginScreenState extends State<loginScreen> {
   // Referencia al repositorio, de donde obtendremos la lista de continentes
-  final PaisesRepository _repository = PaisesRepository();
+  final PaisesRepository _repository = PaisesRepository(Config.urlApi);
 
   // Clave global para identificar el formulario y poder validarlo
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();

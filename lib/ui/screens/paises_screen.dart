@@ -1,23 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:paisesgui/config/config.dart';
 import 'package:paisesgui/data/repositories/paises_repository.dart';
 import 'package:paisesgui/domain/entities/pais.dart';
 import 'package:paisesgui/ui/screens/infopais_general.dart';
 import 'package:paisesgui/ui/screens/infopais_navbar.dart';
+import 'package:paisesgui/ui/widgets/my_circular_progress_indicator.dart';
 
 class PaisesScreen extends StatelessWidget {
   final String continente;
   PaisesScreen({required this.continente});
 
   // Referencia al repositorio, de donde obtendremos la lista de continentes
-  final PaisesRepository _repository = PaisesRepository();
+  final PaisesRepository _repository = PaisesRepository(Config.urlApi);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('Países de $continente')),
-      body: Center(
-        // Proporciona a _creaLlistaPaises la lista de paises de Europa
-        child: _creaListaPaises(_repository.getPaises(continente)),
+      body: FutureBuilder<List<Pais>>(
+        future: _repository.getPaises(continente),
+        builder: (BuildContext context, AsyncSnapshot<List<Pais>> snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const MyCircularProgressIndicator();
+          }
+          return Center(
+            // Proporciona a _creaLlistaPaises la lista de paises de Europa
+            child: _creaListaPaises(snapshot.data!),
+          );
+        },
       ),
     );
   }
@@ -61,7 +71,8 @@ class PaisCard extends StatelessWidget {
         Navigator.push<void>(
           context,
           MaterialPageRoute<void>(
-            builder: (BuildContext context) => InfoPaisNavBar(nombrePais: nombre),
+            builder: (BuildContext context) =>
+                InfoPaisNavBar(nombrePais: nombre),
             // EL PUSH HAY QUE CAMBIARLO A PUSH A NAV BAR (del infopais general y detalle)
           ),
         );

@@ -1,49 +1,91 @@
 import 'package:flutter/material.dart';
+import 'package:paisesgui/data/repositories/weather_repository.dart';
+import 'package:paisesgui/ui/widgets/my_circular_progress_indicator.dart';
 
-class MyWeatherInfo extends StatelessWidget {
-  const MyWeatherInfo({super.key});
+class MyWeatherInfo extends StatefulWidget {
+  const MyWeatherInfo({
+    super.key,
+    required this.latitud,
+    required this.longitud,
+  });
+
+  final double? latitud;
+  final double? longitud;
 
   @override
-  Widget build(BuildContext context) {
+  State<MyWeatherInfo> createState() => _MyWeatherInfoState();
+}
 
-    return Column(
-      children: [
-        _obtenerIconoTiempo("0"),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.thermostat,
-              size: 35,
-            ),
-            Text(
-              "5º",
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.wind_power, size: 35),
-            const SizedBox(width: 30),
-            Text(
-              "20 km/h",
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(width: 30),
-            obtenerWidgetDireccionViento("0.0", context),
-          ],
-        ),
-      ],
+class _MyWeatherInfoState extends State<MyWeatherInfo> {
+  late Future<dynamic> info;
+
+  @override
+  void initState() {
+    super.initState();
+    info = RepositoryWeather.obtenerClima(
+      longitud: widget.longitud!,
+      latitud: widget.latitud!,
     );
   }
 
-  Widget obtenerWidgetDireccionViento(String direccionViento, BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: info,
+      builder: (BuildContext context, AsyncSnapshot snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const MyCircularProgressIndicator();
+        }
+        if (snapshot.hasError) {
+          return Center(child: Text("Error: ${snapshot.error}"));
+        }
+
+        String temperatura =
+            snapshot.data["current_weather"]["temperature"].toString();
+        String velViento =
+            snapshot.data["current_weather"]["windspeed"].toString();
+        String direccionViento =
+            snapshot.data["current_weather"]["winddirection"].toString();
+        String codigo =
+            snapshot.data["current_weather"]["weathercode"].toString();
+
+        return Column(
+          children: [
+            _obtenerIconoTiempo(codigo),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.thermostat, size: 35),
+                Text(
+                  "$temperaturaº",
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.wind_power, size: 35),
+                const SizedBox(width: 30),
+                Text(
+                  "$velViento km/h",
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(width: 30),
+                obtenerWidgetDireccionViento(direccionViento, context),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget obtenerWidgetDireccionViento(
+      String direccionViento, BuildContext context) {
     double dir = double.parse(direccionViento);
     late Icon icono;
-
     late String nombreViento;
 
     if (dir > 22.5 && dir < 65.5) {
@@ -71,16 +113,16 @@ class MyWeatherInfo extends StatelessWidget {
       icono = const Icon(Icons.north);
       nombreViento = "Tramontana";
     }
-    return Row(children: [
-      Text(
-        nombreViento,
-        style: Theme.of(context).textTheme.headlineSmall,
-      ),
-      icono,
-    ]);
+    return Row(
+      children: [
+        Text(
+          nombreViento,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        icono,
+      ],
+    );
   }
-
-  // Codigos de https://open-meteo.com/en/docs/dwd-api
 
   Widget _obtenerIconoTiempo(String value) {
     Set<String> sol = <String>{"0"};
